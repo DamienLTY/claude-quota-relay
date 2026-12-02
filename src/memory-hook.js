@@ -302,6 +302,9 @@ function emitInject(event, memFile, opts) {
     if (event === "UserPromptSubmit") {
       const vu = lireInjections(o.injFile)[o.sessionId];
       if (vu && vu.h === h) return;
+      // DG-058 : un avis automatique (<task-notification>) ne rouvre pas la memoire a une session qui l'a deja recue ;
+      // sans empreinte (apres compaction), elle repart comme avant.
+      if (vu && o.avis) return;
     }
     noterInjection(o.injFile, o.sessionId, h);
   }
@@ -350,7 +353,8 @@ function emitInject(event, memFile, opts) {
   // Actif par defaut : la dedup ne retire aucune information (le contexte porte deja la
   // memoire), elle evite seulement de la repeter. `memoryDedup: false` revient a l'injection
   // systematique pour qui la veut.
-  const injOpts = { dedup: cc.memoryDedup !== false, sessionId, injFile, orrFile: p.join(base, ".orr-memory.md") };
+  const injOpts = { dedup: cc.memoryDedup !== false, sessionId, injFile, orrFile: p.join(base, ".orr-memory.md"),
+    avis: /^<task-notification>/.test(String(hook.prompt || "").trim()) };
 
   try {
     if (event === "SessionStart" || event === "PreCompact") rebuildMemory(cwd, memFile, memName, archName, sub);

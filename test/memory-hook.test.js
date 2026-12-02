@@ -518,4 +518,27 @@ for (const T of roots) { try { fs.rmSync(T, { recursive: true, force: true }); }
   assert.strictEqual(m2.replace(/## En cours[^\n]*\n[\s\S]*?(?=^## )/m, ""), m, "CQR_MEMORY_TODO=1 : seule cette section differe");
 }
 
+// --- DG-058. Un avis automatique (<task-notification>) ne rouvre pas la memoire a une session qui l'a deja recue ---
+{
+  const { INSTALL, PROJ } = setup(enabled);
+  const mem = p.join(PROJ, ".cqr-memory.md");
+  const runP = (event, sid, prompt) => cp.spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ hook_event_name: event, cwd: PROJ, session_id: sid, prompt }),
+    env: Object.assign({}, process.env, { CLAUDE_PROJECT_DIR: undefined }, { CQR_DIR: INSTALL, CQR_MEMORY_TODO: "1" }),
+    encoding: "utf8",
+  });
+  const AVIS = "  <task-notification>\n<task-id>x</task-id>\n</task-notification>";
+  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv1\n");
+  assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "bonjour")), "vrai message, 1er tour : injecte");
+  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv2\n"); // le fichier change (autre session) : un message reinjecte, un avis non
+  assert.strictEqual(injected(runP("UserPromptSubmit", "sess-avis", AVIS)), "", "avis + empreinte presente (contenu change) : rien");
+  assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "re-bonjour")).includes("v2"), "vrai message : inchange, reinjecte le contenu change");
+  assert.ok(injected(runP("UserPromptSubmit", "sess-neuve", AVIS)).includes("v2"), "avis sans empreinte : la memoire est injectee");
+  run(INSTALL, PROJ, "PreCompact", "sess-avis");
+  assert.ok(injected(runP("UserPromptSubmit", "sess-avis", AVIS)).includes("v2"), "avis apres compaction (empreinte effacee) : injecte");
+  assert.strictEqual(injected(runP("UserPromptSubmit", "sess-avis", AVIS)), "", "puis l'avis suivant se tait (empreinte revenue)");
+  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv3\n");
+  assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "texte <task-notification> au milieu")).includes("v3"), "balise hors debut = vrai message : reinjecte");
+}
+
 console.log("PASS — memory-hook.js (0.21.0, sans modele) : faits git/TODO/registre rebatis a SessionStart et PreCompact, Notes recopiees a l'identique (premier passage = ancien contenu), UserPromptSubmit ne reecrit rien, dossier sans git / sous-dossier / worktree / .git casse, exclusion par info/exclude (chemin resolu par git : worktree compris) sans toucher .gitignore, plafonds, dedup + reinjection apres compaction, SessionStart note l'injection, .orr-memory.md injecte en lecture seule, mode sous-projet 0.24.0 (liaison de session, memoire sous 0. MEMORY/projets/<id>/memoire, commits/non commites filtres au perimetre, TODO et registre du sous-projet, rebatissage au UserPromptSubmit apres liaison, plus de Voisins, contre-epreuve)");
