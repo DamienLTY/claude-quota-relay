@@ -293,7 +293,7 @@ const PLACEHOLDERS = ["PASTE_TOKEN_FROM_claude_setup-token", "REMPLACE_MOI", "<m
         for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
           const f = p.join(dir, e.name), rel = p.relative(base, f).replace(/\\/g, "/").replace(/\.bak-\d+/, ".bak-N");
           if (e.isDirectory()) arbre(f, base, out, P);
-          else if (!IGNORE.has(e.name) && !e.name.endsWith(".js")) out[rel] = sha(norm(fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n"), P)); // fins de ligne de la copie de travail (autocrlf) : sans effet sur le comportement
+          else if (!IGNORE.has(e.name) && !e.name.endsWith(".js")) out[rel] = sha(norm(fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/^disable-model-invocation: true\n/m, ""), P)); // fins de ligne de la copie de travail (autocrlf) : sans effet sur le comportement ; commandes en nom seul depuis DR-1374 : ligne ignoree
         }
         return out;
       }

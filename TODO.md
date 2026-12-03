@@ -1,90 +1,52 @@
 # TODO
+<!-- taches:v1 -->
+<!-- en-clair:a-faire -->
 
 Une case ne se coche que sur une preuve (chiffre, journal, contrôle qui échoue quand on casse).
 
 ## DR-013 — Correctif : ignorer les resets passés (2026-10-02)
-
-Tâche de fond lancée le 2026-10-02 (1 sous-agent `ouvrier` : `src/lib.js`, nouveau test, `CHANGELOG.md`, `package.json` ; si la session meurt, relancer d'après ce plan).
-- [x] C1. (Preuve : `npm test` exit 0, 48 PASS, 0 FAIL ; tests échouent sur `lib.js` de HEAD, 5 mutations tombent.) `lib.accounts(conf, state, now)` : reset5/reset7 ≤ now → ignoré (null) et h5/d7 correspondants à 0, comme `proxy.js:182-183`. Fin = test qui échoue sur HEAD et passe après ; mutation (garde retirée) qui le fait retomber ; `npm test` vert.
-- [x] C2. (Preuve : verdict À CORRIGER, 1 constat réel `bestHeadroom` + cooldown corrigé, cas de test échoue sans le correctif `0 !== 70`, `npm test` exit 0.) Revue `thermo-review` (sous-agent Sonnet) puis corrections.
-- [x] C3. (Preuve : statusline réelle `↻ 16h40 ②` au lieu de `↻ 10h40 ③` ; `lib.js` + `package.json` copiés sans redémarrer le relais, `cmp` identique ; `cqr update` rattrapera au prochain redémarrage voulu.) Version 0.20.1 + CHANGELOG, installation sur ce PC.
-- [x] C4. (Preuve : `d69b227` poussé, `main...origin/main` sans écart.) Commit + push.
-- [x] C5. (Preuve : rapport de l'agent du PC d'entreprise, `lib.js` `cmp` identique, statusline `↻ 10h40 ③` → `↻ 16h40 ②`, ③ `5h 100 %` → `0 %`, relais non redémarré ; cité au registre DR-013.) PC d'entreprise.
-- [ ] C6. Compte ③ : 403 sans en-têtes depuis le 2026-10-01 08:40:02 UTC sur les deux PC. À trancher avec l'utilisateur : renouveler son jeton (`claude setup-token`) ou vérifier le compte sur claude.ai ; journaliser le corps des 403 si on veut la cause. Hors DR-013.
+- [ ] T-a1 À trancher avec l'utilisateur pour le compte ③, en 403 sans en-têtes depuis le 2026-10-01 à 08:40:02 UTC sur les deux PC : renouveler son jeton (`claude setup-token`) ou vérifier le compte sur claude.ai ; journaliser le corps des 403 si on veut la cause (hors DR-013)
 
 ## Enquête — date de reset de la statusline faussée depuis le reset offert par Anthropic (2026-10-02)
-
-Tâches de fond lancées le 2026-10-02 (3 sous-agents `ouvrier`, lecture seule, aucun fichier modifié ; rapports dans le fil de la session — si elle meurt, relancer d'après ce plan). Pas de DR : enquête, la correction se grillera après.
-- [x] E1. (Preuve : `cqr-statusline.js:91-95` `soonest` sans comparaison à maintenant ; `proxy.js:406-407` garde l'ancien reset si l'en-tête manque ; `pickRoute` `proxy.js:182` a la garde, pas la statusline.) Code : comment `src/cqr-statusline.js` et `src/lib.js` calculent/affichent la date de reset (5 h et 7 j), d'où vient le champ, et ce qui casse quand la fenêtre est remise à 0 % avant son échéance. Fin = chemin de code + ligne fautive citée `fichier:ligne`.
-- [x] E2. (Preuve : `state.json` compte ③ `reset5h`=1790844000 = 2026-10-01 08:40 UTC, −20 h ; 403 sans en-têtes depuis 08:40:02, 2 369 sondes `http403` ; statusline rendue `↻ 10h40 ③` au lieu de `↻ 11h40 ② ⑤` ; aucun reset offert observé sur ce PC.) Données réelles sur ce PC : valeurs de reset/utilisation lues dans les jetons, le cache de quota et les journaux du relais, comparées entre comptes ; identifier la valeur anormale. Fin = chiffres bruts cités.
-- [x] E3. (Preuve : binaire 2.1.287, `R4e` ignore tout reset passé ; programmes `cedar_ember`/`juniper_tide`, `forgetHeldWindows` après réclamation, absents du relais ; 1 681 réponses du journal toutes avec `5h-reset`/`7d-reset` futurs, y compris à 0 % ; en-têtes de reset offert jamais capturés.) Côté Anthropic : en-têtes `anthropic-ratelimit-unified-*` réellement reçus après un reset offert (capture dans les journaux/sondes si elle existe), et ce que le binaire Claude Code 2.1.x en fait. Fin = forme exacte des en-têtes observés vs attendus.
-- [ ] E4. Ouvert : reproduire sur le PC d'entreprise (état `state.json` + ce que la statusline y affiche) et savoir ce que l'utilisateur voit exactement ; la cause du 403 du compte ③ (corps de réponse non journalisé) est inconnue. Pas de correctif avant le grill.
+- [ ] T-a2 Reproduire le défaut sur le PC d'entreprise (état `state.json` et ce que la statusline y affiche) pour savoir ce que l'utilisateur voit exactement ; la cause du 403 du compte ③ est inconnue (corps non journalisé) ; pas de correctif avant le grill
 
 ## DR-011 — Requête retenue à travers la veille et le changement de réseau
-
-- [x] Banc d'essai réel (`%TEMP%\cqr-banc\banc.js`, relais de test port 8799, copie des jetons — dossier à supprimer à la fin) : essai témoin réussi. Preuve : `run-temoin-avant-*` → sortie `SOUS-AGENT-OK`, 4 requêtes dans le journal du relais de test.
-- [ ] Essais AVANT (relais HEAD) : muette, certificat, wifi, veille — chacun montre la panne.
+- [ ] T-a3 Faire les essais avant correction (relais HEAD) : muette, certificat, wifi, veille ; chacun doit montrer la panne
   - certificat (4 min) : ÉCHEC du sous-agent — 11 tentatives `502 self-signed certificate` en 3 min.
   - muette (5 min) : `Request timed out.` au bout de 307 s (tentative 1/11), puis réussite à la tentative 2 (la panne a cessé avant l'épuisement des tentatives).
   - wifi coupé 3 min : l'ancien relais TIENT déjà (`ENOTFOUND` était dans sa liste) — pas de reproduction, le correctif n'y change rien.
   - veille 150 s + certificat intercepté au réveil : ÉCHEC du sous-agent — 11/11 tentatives `502 self-signed certificate`, `exitPath=error`, `durationMs=400808` (`run-veille-certificat-avant-*`, interrompu par le redémarrage du PC après ce constat).
   - veille seule (1er essai) : non concluant — le réveil auto était bloqué (`RTCWAKE`=2), PC resté endormi ~2 h 45.
-- [x] Correctif `src/proxy.js` : signal au client pendant l'attente d'Anthropic, connexion amont muette détectée et retentée, toute erreur sans réponse retentée 60 min depuis la 1re erreur. Preuve : `npm test` vert (2 passes complètes, dont 1 échec isolé non reproduit de `proxy-e2e`, lecture non atomique de `state.json` par le test — hypothèse, non prouvée).
-- [x] Test automatique qui échoue sans le correctif. Preuve : `test/network-hold.test.js` échoue sur le `proxy.js` de HEAD (`connexion muette : … TIMEOUT`) ; contre-épreuves par mutation : sans la borne propre aux coupures → `en-tetes sans corps … TIMEOUT` ; sans la coupure du 400 tronqué → `400 coupe en plein corps … TIMEOUT`.
-- [ ] Essais APRÈS : mêmes essais, tous réussis.
+- [ ] T-a4 Faire les essais après correction : mêmes essais, tous réussis
   - certificat (4 min) : RÉUSSI — 10 tentatives `NETWORK err` du relais, le sous-agent n'en a consommé aucune (`SOUS-AGENT-OK`).
   - muette (5 min) : RÉUSSI mais reprise à 180 s au lieu de 90 s (Node double le délai pendant la poignée de main TLS : 3 s demandées → 6 s mesurées) — corrigé par `idle + 1 s/32 Ko` ; À REFAIRE pour confirmer.
   - wifi coupé 3 min : RÉUSSI (l'ancien relais aussi).
   - veille + certificat au réveil : À FAIRE.
   - veille + wifi absent au réveil : À FAIRE.
-- [x] Revue `thermo-review` (sous-agent Sonnet, 2026-09-29) : 0 bloquant. Corrigés : `upstreamIdleMs: 0` inversait l'effet (test + mutation, 2 requêtes amont au lieu d'1), budget `cutStart` remis à zéro après une attente de quota, commentaire du délai précisé. Rejeté avec preuve : « le délai dépasse le garde-fou client » (fenêtre client = 120 s + 1 s/32 Ko, la mienne = 90 s + 1 s/32 Ko). Signalés non corrigés (préexistants, hors demande) : `probeToken` appelle `done()` deux fois si le corps stagne ; `writeHead` après `ctx.sse` laisse un client pendu sur `route.none`/conf illisible/jeton invalide ; 5xx d'un proxy d'entreprise limités à 15 min (`serverErrorMaxMs`), pas 60. `npm test` : 31 contrôles verts après ces corrections.
-- [ ] Déploiement sur ce PC, version, CHANGELOG ; déploiement sur le portable (à faire par l'utilisateur ou /relais).
-- [ ] Nettoyage : supprimer `%TEMP%\cqr-banc` (contient une copie des jetons).
-
-- [ ] Remettre le réveil par minuteur sur secteur à sa valeur d'origine : `powercfg /setacvalueindex SCHEME_CURRENT 238c9fa8-0aad-41ed-83f4-97be242c8f20 bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d 2` puis `powercfg /setactive SCHEME_CURRENT` (passé à 1 le 2026-09-28 pour les essais, accord DR-011 round 3).
-
-Tâches de fond en cours : aucune. L'essai réel `muette apres` (2026-09-29 ~02:04) a été TUÉ par Claude Code pour pression mémoire (910 Mo libres sur 8 Go, Chrome > 2 Go) : ni réussi ni échoué, à relancer seulement sur demande de l'utilisateur, idéalement Chrome fermé. Aucun processus de test résiduel.
+- [ ] T-a5 Déployer sur ce PC (version, CHANGELOG), puis sur le portable (à faire par l'utilisateur ou par `/relais`)
 
 ## DR-012 — Le relais meurt sans trace (ECONNREFUSED, PC d'entreprise, 2026-10-01)
+- [ ] T-a9 Faire coller sur le PC d'entreprise le message d'enquête (8 points, lecture seule) et reporter ici la réponse de l'agent de là-bas
 
+### DR-012 — Exécution (plan du 2026-10-01)
+- [ ] T-a10 Lire le rapport du message d'enquête du PC d'entreprise (8 points, lecture seule) pour trancher la cause ; traces encore lisibles après l'installation : `proxy.out.log` en ajout et journal Windows
+- [ ] T-a11 Redémarrer sur le PC d'entreprise les sessions Claude Code ouvertes, car `CLAUDE_CODE_MAX_RETRIES` n'est lu qu'au lancement (`refreshInterval`, lui, a été pris à chaud sur ce PC)
+
+## DR-022 — README public + clé OpenRouter (plan plans/2026-10-31-readme-public-cle-openrouter.md)
+
+## Notes déplacées
+
+### DR-013 — Correctif : ignorer les resets passés (2026-10-02)
+Tâche de fond lancée le 2026-10-02 (1 sous-agent `ouvrier` : `src/lib.js`, nouveau test, `CHANGELOG.md`, `package.json` ; si la session meurt, relancer d'après ce plan).
+
+### Enquête — date de reset de la statusline faussée depuis le reset offert par Anthropic (2026-10-02)
+Tâches de fond lancées le 2026-10-02 (3 sous-agents `ouvrier`, lecture seule, aucun fichier modifié ; rapports dans le fil de la session — si elle meurt, relancer d'après ce plan). Pas de DR : enquête, la correction se grillera après.
+
+### DR-011 — Requête retenue à travers la veille et le changement de réseau
+Tâches de fond en cours : aucune. L'essai réel `muette apres` (2026-09-29 ~02:04) a été TUÉ par Claude Code pour pression mémoire (910 Mo libres sur 8 Go, Chrome > 2 Go) : ni réussi ni échoué, à relancer seulement sur demande de l'utilisateur, idéalement Chrome fermé. Aucun processus de test résiduel.
+
+### DR-012 — Le relais meurt sans trace (ECONNREFUSED, PC d'entreprise, 2026-10-01)
 Tâches de fond lancées le 2026-10-01 (sous-agents `ouvrier`, rapport attendu dans la conversation ; si la session meurt, les relancer) :
-- [x] Enquête A — cycle de vie. Preuve (essais sur copie isolée, ports 18917-18919) : lancé par `ensure-proxy.js:26` / `cli.js:69` → stderr dans `proxy.out.log` (mode `a`, survit à la relance) ; exception et manque de mémoire y laissent une pile (reproduits) ; arrêt brutal (`process.kill` = TerminateProcess) ne laisse RIEN et laisse `proxy.pid` périmé. VBS Démarrage = `Run …, 0, False` sans redirection → stderr perdu. Aucun `uncaughtException`/`unhandledRejection`/`SIGHUP`/`SIGBREAK` ; `SIGINT`/`SIGTERM` → `exit(0)` muet (`proxy.js:853-854`). Aucun contrôle de santé ne tue le relais ; aucune surveillance hors SessionStart `startup|resume|clear` (`install.js:166`). Relais sans console → insensible à la fermeture de fenêtre ; objet job de l'autre PC = non vérifié (sonde `%TEMP%\cqr-probe-job-console.ps1`).
-- [ ] Défaut annexe trouvé par A : `ping()` d'`ensure-proxy.js:16` abandonne à 800 ms → lance un 2e relais → il écrit `proxy.pid` (`proxy.js:850`) avant `listen`, échoue EADDRINUSE, efface le fichier en sortant → le relais vivant n'a plus de `proxy.pid` (`cqr stop` aveugle). Ne tue pas le relais.
-- [x] Enquête B — concurrence + bascule. Preuve : ~1 300 requêtes amont, ~670 429, 20-40 simultanées → relais vivant, stderr vide (`%TEMP%\cqr-stress\harness.js`, `harness.stdout.txt`). Plantages reproduits ailleurs : `notifyWindows` sans `'error'` (S2), jeton invalide (S3) — `%TEMP%\cqr-stress\crashes.js`.
-- [x] Mesure D. Preuve : port fermé → 11 tentatives, abandon à 181,9 s ; serveur rouvert à 160 s → code 0, à 200 s → code 1 ; sous-agent rouvert à 30 s → `exitPath=completed`, jamais rouvert → mort à 178,9 s (`%TEMP%\cqr-retry\`). `CLAUDE_CODE_MAX_RETRIES=15` → 363 s.
-- [x] Enquête C — preuves sur ce PC. Preuve : relais vivant PID 5772 démarré le 13/09 19:56:22, 17,5 jours sans mort malgré 1 h 40 de panne réseau (24/09) et des veilles ; 0 `Error|FATAL|heap` dans `proxy.log` ; 1 seul évènement Windows node.exe en 60 j (1001 `RADAR_PRE_LEAK_64`, 02/09, pas un plantage). MAIS le journal ne peut rien prouver : coupé à 500 Ko au-delà de 2 Mo (`proxy.js:83`) → la ligne de démarrage (`proxy.js:830`) disparaît ; SIGINT/SIGTERM → `process.exit(0)` sans écrire (`proxy.js:826-827`) ; aucun `uncaughtException`. Relais installé ici = avant DR-011 (pas de `networkErrorMaxMs`).
-- [x] Mesure E. Preuve : pendant ~3 min de tentatives `ECONNREFUSED`, statusline exécutée 2 fois sans réglage, 39 fois avec `refreshInterval: 5` (`%TEMP%\cqr-statusline-essai\sl-A.log`, `sl-B.log`).
-- [ ] Message à coller sur le PC d'entreprise (8 points, lecture seule) : réponse de l'agent de là-bas à reporter ici.
 
 ### DR-012 — Exécution (plan du 2026-10-01)
 Tâches de fond lancées le 2026-10-01 (sous-agents `ouvrier`, fichiers disjoints ; si la session meurt, relancer d'après ce plan) :
-- [x] 1. (Preuve : `npm test` exit 0, 43 PASS, 0 FAIL ; sur copie de HEAD 9/9 scénarios de `test/relais-vie.test.js` échouent ; 10 mutations, chacune fait tomber son seul scénario ; sans gardes ni correctifs le relais meurt code 1. Ajout accepté : après `listen`, une erreur serveur est notée sans sortir. Signalé non corrigé : S4 — `tokens.json` illisible en plein SSE → `writeHead(500)` lève, client en keepalive jusqu'à son délai, relais vivant.) Ouvrier 1 — `src/proxy.js`, `src/lib.js`, nouveau `test/relais-vie.test.js`, `package.json` (script test) : gardes `uncaughtException`/`unhandledRejection` (noter + continuer) ; `notifyWindows` `'error'`, `http.request` qui lève, `cres` `'error'` ramenés dans le chemin de la requête ; démarrage (PID, version, node, `CQR_STARTED_BY`), sortie, signaux, « arrêt brutal précédent détecté » ; `proxy.pid` écrit après `listen`, effacé seulement s'il porte notre PID ; `proxy.stopped` effacé au `listen` ; rotation qui garde les lignes de vie ; `probeToken` un seul `done()` ; abandon client → amont annulé. Fin = test qui échoue sur HEAD + mutations + `npm test` vert.
-- [x] 2. (Preuve : `npm test` exit 0 ; 5 tests échouent avec les sources de HEAD ; 3 mutations du gardien font chacune tomber leur assertion ; relais isolé relancé par la statusline en 445-468 ms ; chemin sain +1,2 ms en médiane sur 60 lancements. Ajout accepté : la mise à jour pose `refreshInterval` sur une installation existante qui n'en a pas — sans lui, ni ce PC ni le PC d'entreprise ne le recevraient. Reste à prouver après l'ouvrier 1 : `statusline` dans la ligne de démarrage.) Ouvrier 2 — `src/cqr-statusline.js`, `src/cli.js`, `src/install.js`, `src/uninstall.js`, `src/ensure-proxy.js`, tests existants (statusline, cli-commands, uninstall) : gardien (pid mort/absent + refus TCP + pas de `proxy.stopped` → `ensure-proxy.js` détaché, `CQR_STARTED_BY=statusline`) ; `cqr stop` pose `proxy.stopped` ; install écrit `statusLine.refreshInterval: 10` et `env.CLAUDE_CODE_MAX_RETRIES: "15"`, uninstall les retire. Fin = tests verts sans toucher `package.json`.
-- [x] 3. (Preuve : `test/upgrade.test.js:61-62` échoue sans la copie — `AssertionError: package.json copied on upgrade` — et passe avec ; `npm test` exit 0, 43 PASS, 0 FAIL, `%TEMP%\cqr-npmtest-final.log`.) Version 0.20.0 + CHANGELOG + `package.json` ajouté à `COPY_FILES` d'`install.js:39` (sinon le relais installé écrit `version=inconnue`), `npm test` vert sur l'ensemble.
-- [x] 4. `thermo-review` faite (verdict À CORRIGER, 3 + 3 mineurs).
-- [x] 4b. (Preuve : `npm test` exit 0, 48 PASS, 0 FAIL, `%TEMP%\cqr-npmtest-4b.log` ; 8 mutations, chacune fait tomber son test — garde neutralisée → 4 scénarios en TIMEOUT, sans rejeu → 502 au lieu de la réponse, PID remis → « pid vivant port fermé » tombe, sans `proxy.guard` → 2 lancements, `.slice(-300)` → démarrage perdu. Limites assumées : exception dans les rouages internes de `pipe` non couverte par la garde par requête ; `cqr start` qui échoue laisse `proxy.stopped`.) Corrections de revue : (1) garde par requête — exception en pleine requête → rejeu si rien n'a été transmis au client, sinon coupure pour que Claude Code retente ; (2) gardien : test TCP seul, plus de `process.kill(pid,0)` ; (3) au plus une relance par minute via `proxy.guard` ; (4) `cli.js` n'efface plus `proxy.stopped` ; (5) piles tronquées ~1 500 car., 300 lignes `VIE` gardées. Refusé : (6) déplacer des fonctions de `proxy.js` vers `lib.js` — refonte hors demande. Fin = un test par point qui échoue sans lui + `npm test` vert.
-- [x] 4c. Contre-revue de la garde par requête : 0 bloquant, 0 à corriger, 4 mineurs acceptés (sonde sans try/catch → 10 s de retard ; `ctx.replayed` jamais remis à zéro ; journal « CLIENT close » trompeur après `crashed` ; redondances). Preuve : `relais-vie.test.js` 14 scénarios et `network-hold.test.js` verts.
-- [x] 4d. Abandonné (boucle 1 du registre) : `stopProxy` efface déjà `proxy.pid`, aucune fausse alerte possible → code retiré. Preuve : `npm test` code 0 après retrait. La copie installée sur ce PC garde cette branche morte (inoffensive) jusqu'à la prochaine installation.
-- [x] 5. (Preuve : relais tué `taskkill /F` à 23:45:57,5 UTC → `VIE demarrage … lance_par=statusline` à 23:46:06,531 + `VIE arret brutal precedent detecte pid=30540` ; filet non utilisé ; `%TEMP%\cqr-essai-reel\essai.log`.) Installation sur ce PC + essai réel (relais tué brutalement → revenu seul + ligne au journal). Sous-agent lancé le 2026-10-02 avec 4d ; filet : si le relais n'est pas revenu en 150 s, l'essai le relance lui-même par `ensure-proxy.js`.
-- [x] 6. Commit + push. Preuve : `37bae2f` poussé, `main...origin/main` sans écart.
-- [x] 7b. PC d'entreprise installé. Preuve : `VIE demarrage pid=29200 version=0.20.0 node=v22.22.2 lance_par=cli` (2026-10-02T03:52:02Z), `refreshInterval` 10, `CLAUDE_CODE_MAX_RETRIES` "15", aucune alerte antivirus.
-- [ ] 7a. PC d'entreprise : rapport du message d'enquête (8 points, lecture seule) → trancher la cause. Traces encore lisibles après l'installation (`proxy.out.log` en ajout, journal Windows).
-- [ ] 7c. PC d'entreprise : redémarrer les sessions Claude Code ouvertes — `CLAUDE_CODE_MAX_RETRIES` n'est lu qu'au lancement (`refreshInterval`, lui, a été pris à chaud sur ce PC).
-- [ ] Signalé, non corrigé (antérieur) : chaque installation laisse un `~/.claude/settings.json.bak-*` contenant les jetons, sur les deux PC.
-- [ ] Ménage `%TEMP%` des essais DR-012 (sans jeton) : `cqr-stress`, `cqr-retry`, `cqr-statusline-essai`, `cqr-essai-reel`, `cqr-probe-job-console.ps1`.
-
-- [x] 2026-10-06 (preuve : 9 fichiers COPY_FILES = src/ par cmp, port 8787 nouveau PID, 6 comptes listes par `cli.js status`), sous-agent ouvrier en fond : reinstallation de la copie ~/.claude/claude-quota-relay (retard sur le depot) ; fini quand les fichiers installes = src/ et que `cqr status` repond apres redemarrage.
-- [x] 2026-10-30 DR-016 : `/auth-use <n>` remplace `/auth-1`/`/auth-2` (preuve : `npm test` code 0, relecteur ACCEPTABLE, installé ici, `use "#3"` -> compte 3). Commit 0fa69c1, poussé vers DamienLTY/claude-quota-relay (59358e1, par worktree propre : arbre etabli sale par une autre session). Reste : réinstaller sur l'autre PC.
-- [x] 2026-10-31 DR-018 + DR-020 : 429 d'un épinglé ou demandé ne remonte plus ; `/auth-use` = `cqr bascule` sans épingler (preuve : npm test rc 0, 76 PASS ; mutations M1-M4 ; relecteur ACCEPTABLE ; installé ici, compte 3 débasculé). Reste : réinstaller sur l'autre PC. Non fait : test de la branche crédits.
-- [x] 2026-10-31 DR-019 : /auth, /auth-auto, /auth-reset posées par l'installeur (preuve : uninstall.test PASS, 4 commandes dans ~/.claude/commands après install).
-
-## DR-022 — README public + clé OpenRouter (plan plans/2026-10-31-readme-public-cle-openrouter.md)
-- [x] DR-022 A1 cleOR (env || compaction.free.key) dans free-compact.js, plan.key, secrets
-- [x] DR-022 A2 proxy.js:1107 préchauffe si clé de config
-- [x] DR-022 A3 cqr compact gratuit cle <clé>|off, status source masquée, message on, aide
-- [x] DR-022 A4 test clé de config utilisée, jamais en clair, priorité env ; npm test 0 (preuve : 88 PASS rc 0, mutation tombée, relecteur ACCEPTABLE)
-- [x] DR-022 A5 CHANGELOG + version 0.26.0
-- [x] DR-022 B6-8 README.fr.md + README.md anglais, sans etabli, grep = 0
-- [x] DR-022 B9 revue relecteur puis push subtree (preuve : relecteur ACCEPTABLE ; GitHub main = 4112be4 « Synchro depuis etabli 977ecd9cc5 », README.fr.md présent)
-
-- [x] 2026-10-31 DR-022 installé sur ce poste (preuve : installer.sh --reel --composants cqr RC 0, cli.js installé = dépôt par cmp, `cqr help` liste `gratuit cle`, proxy EN COURS port 8787). Reste : réinstaller sur l'autre PC.

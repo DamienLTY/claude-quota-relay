@@ -32,18 +32,22 @@ try {
   if (Array.isArray(conf.tokens) && !conf.tokens.some((t) => !isPlaceholder(t))) AUCUN_COMPTE = true;
 } catch (e) {}
 
+// true = relais sain ; "lent" = connexion acceptee mais pas de reponse en 800 ms (relais vivant, occupe) ; false = rien n'ecoute.
+// Un relais lent n'est pas un relais absent : en lancer un 2e ne ferait que echouer en EADDRINUSE (T-a8).
 function ping() {
   return new Promise((res) => {
+    let connecte = false;
     const req = http.get("http://127.0.0.1:" + PORT + "/__proxy_health", (r) => { r.resume(); res(r.statusCode === 200); });
+    req.on("socket", (s) => { if (s.connecting) s.once("connect", () => { connecte = true; }); else connecte = true; });
     req.on("error", () => res(false));
-    req.setTimeout(800, () => { req.destroy(); res(false); });
+    req.setTimeout(800, () => { req.destroy(); res(connecte ? "lent" : false); });
   });
 }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 (async () => {
   if (AUCUN_COMPTE) { process.exit(0); }
-  if (await ping()) { process.exit(0); }
+  if (await ping()) { process.exit(0); } // sain ou lent : rien a lancer
   if (!fs.existsSync(PROXY)) { process.exit(0); }
   try {
     const out = fs.openSync(p.join(DIR, "proxy.out.log"), "a");

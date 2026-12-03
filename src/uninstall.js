@@ -31,6 +31,7 @@ let s = null;
 if (fs.existsSync(SETTINGS)) {
   const raw = fs.readFileSync(SETTINGS, "utf8").replace(/^﻿/, "");
   fs.writeFileSync(SETTINGS + ".bak-" + Date.now(), raw, { mode: 0o600 });
+  try { require("./retention.js").garderSauvegardes(CONFIG_DIR); } catch (e) { console.error("  ! anciennes sauvegardes de settings.json non rangées : " + e.message); }   // T-a12 : 3 gardées, le reste à la corbeille
   try { s = JSON.parse(raw); } catch (e) { console.error("  ! settings.json n'est pas un JSON valide — laissé tel quel (sauvegarde conservée)."); }
 }
 if (s) {

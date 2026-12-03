@@ -135,6 +135,7 @@ function patchSettings(conf) {
     const bak = SETTINGS + ".bak-" + Date.now();
     fs.writeFileSync(bak, raw, { mode: 0o600 }); // le jeton y est en clair
     backupName = p.basename(bak);
+    try { require("./retention.js").garderSauvegardes(p.dirname(SETTINGS)); } catch (e) { console.error("  ! anciennes sauvegardes de settings.json non rangées : " + e.message); }   // T-a12 : 3 gardées, le reste à la corbeille
   }
   settings.env = settings.env || {};
   // J7B-020 / DR-271 : sans compte, cqr est installe mais pas branche (ni adresse locale, ni delais) ; cli.js le branche au
