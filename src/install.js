@@ -33,6 +33,8 @@ function section(title) { console.log("\n" + bold(title)); }
 function ok(s) { console.log("  " + green("✓") + " " + s); }
 function info(s) { console.log("  " + dim("· " + s)); }
 function warn(s) { console.log("  " + yellow("!") + " " + s); }
+// Jamais l'URL entiere : elle peut porter un mot de passe (http://user:mdp@hote), cf. proxy.js.
+function hostOnly(u) { try { return new URL(u).host || "(adresse illisible)"; } catch (_) { return "(adresse illisible)"; } }
 
 const SRC_DIR = __dirname; // repo/src
 const REPO_ROOT = p.dirname(SRC_DIR);
@@ -300,7 +302,7 @@ async function main() {
   const restarted = res.hasToken ? restartProxyIfRunning() : null; // sans compte : eteint, rien a relancer
   if (restarted === true) ok("proxy redémarré sur le nouveau code (sinon il aurait continué avec l'ancien)");
   else if (restarted === false) warn("le proxy tournait mais n'a pas pu redémarrer — faites-le à la main : cqr restart");
-  if (res.targetApiUrl) ok("réseau d'entreprise détecté (ANTHROPIC_TARGET_API_URL = " + res.targetApiUrl + ") — le proxy passera automatiquement par là");
+  if (res.targetApiUrl) ok("réseau d'entreprise détecté (ANTHROPIC_TARGET_API_URL = " + hostOnly(res.targetApiUrl) + ") — le proxy passera automatiquement par là");
 
   section("Prochaines étapes");
   if (!res.hasToken) {

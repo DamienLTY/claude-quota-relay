@@ -286,7 +286,7 @@ const PLACEHOLDERS = ["PASTE_TOKEN_FROM_claude_setup-token", "REMPLACE_MOI", "<m
         statusLine: { type: "command", command: "echo MA-LIGNE", padding: 0 },
         enabledPlugins: { "exemple@exemple": true },
       });
-      const norm = (s, P) => String(s).split(P.home).join("<HOME>").split(P.home.replace(/\\/g, "/")).join("<HOME>").replace(/\.bak-\d+/g, ".bak-N").replace(/copiés \(\d+\)/g, "copiés (N)").replace(/[A-Za-z]:[\\/]+[^\s"']*cqr-eteint-[^\s"'\\/]+/g, "<HOME>");
+      const norm = (s, P) => String(s).split(P.home).join("<HOME>").split(P.home.replace(/\\/g, "/")).join("<HOME>").replace(/\.bak-\d+/g, ".bak-N").replace(/ANTHROPIC_TARGET_API_URL = https:\/\/exemple\.invalide\)/g, "ANTHROPIC_TARGET_API_URL = exemple.invalide)").replace(/copiés \(\d+\)/g, "copiés (N)").replace(/[A-Za-z]:[\\/]+[^\s"']*cqr-eteint-[^\s"'\\/]+/g, "<HOME>");
       const IGNORE = new Set(["proxy.pid", "proxy.log", "proxy.out.log", "state.json", "statusline.json", "proxy.guard", "proxy.stopped",
         "package.json"]); // version et script test changent ; les copies .js installees aussi (code modifie depuis REF, DR-022) : tout le reste (settings, comptes, commandes) doit etre identique
       function arbre(dir, base, out, P) {
