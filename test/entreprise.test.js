@@ -195,7 +195,7 @@ const refus = (raison, m) => {
   { const lire = (d, f) => fs.readFileSync(p.join(__dirname, "..", d, f), "utf8");
     assert.ok(/for \(const a of plan\.masqueAlertes \|\| \[\]\) log\("COMPACT-GRATUIT", "masque-entreprise"/.test(lire("src", "proxy.js")), "proxy : alerte journalisee");
     assert.ok(/entreprisePrechauffer/.test(lire("src", "proxy.js")), "proxy : prechauffage au demarrage");
-    assert.ok(/"free-compact\.js", "entreprise\.js"/.test(lire("src", "install.js")), "install.js copie entreprise.js");
+    assert.ok(/"free-compact\.js", "entreprise\.js"/.test(lire("src", "fichiers.js")), "install.js copie entreprise.js");
     assert.ok(/"free-compact\.js", "entreprise\.js"/.test(lire("test", "upgrade.test.js")), "upgrade.test.js verifie entreprise.js");
     ok("alerte journalisee, prechauffage, fichier copie et verifie"); }
 

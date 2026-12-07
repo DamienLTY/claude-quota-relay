@@ -13,7 +13,7 @@
  *        - hooks.SessionStart: starts the proxy automatically on every session (portable autostart)
  *   4. Backs up settings.json before touching it.
  *
- * Flags: --port <n>   --no-interactive   --config-dir <path>
+ * Flags: --port <n>   --no-interactive   --config-dir <path>   --sans-redemarrage
  *
  * Get your per-account tokens with:  claude setup-token   (run once per Claude subscription/account)
  */
@@ -39,7 +39,7 @@ function hostOnly(u) { try { return new URL(u).host || "(adresse illisible)"; } 
 const SRC_DIR = __dirname; // repo/src
 const REPO_ROOT = p.dirname(SRC_DIR);
 const EXAMPLE_TOKENS = p.join(REPO_ROOT, "config", "tokens.example.json");
-const COPY_FILES = ["proxy.js", "cli.js", "ensure-proxy.js", "lib.js", "compaction.js", "free-compact.js", "entreprise.js", "ancre.js", "sonde-sse.js", "memory-hook.js", "anticipe.js", "cqr-statusline.js", "cqr-workflow-guard.js"];
+const { COPY_FILES } = require("./fichiers");
 
 // Default workflow guard: warn (ask) before a Workflow when the freshest account is >=50% (5h),
 // because the Workflow tool's per-agent stall can't be extended by the relay.
@@ -299,7 +299,9 @@ async function main() {
   if (res.staleBaseUrl) warn("settings.json contient déjà ANTHROPIC_BASE_URL = " + res.staleBaseUrl + " alors qu'aucun compte n'est configuré : laissé tel quel, mais Claude Code pointera sur un port muet tant que vous n'avez pas ajouté de compte (cqr add)");
   ok("statusline " + (res.statusline === "kept" ? "déjà en place" : res.statusline === "wrapped" ? "ajoutée (la vôtre est conservée)" : "ajoutée"));
   ok("commande `cqr` " + (alias.skipped ? "scripts prêts" : alias.changed ? "ajoutée à votre PATH" : "déjà disponible"));
-  const restarted = res.hasToken ? restartProxyIfRunning() : null; // sans compte : eteint, rien a relancer
+  // --sans-redemarrage (install/cqr-etape.js, T-a250) : seuls des fichiers de hooks ont change, le proxy en service ne les charge pas.
+  const restarted = res.hasToken && !process.argv.includes("--sans-redemarrage") ? restartProxyIfRunning() : null; // sans compte : eteint, rien a relancer
+  if (res.hasToken && process.argv.includes("--sans-redemarrage")) info("proxy non redémarré : ses fichiers n'ont pas changé");
   if (restarted === true) ok("proxy redémarré sur le nouveau code (sinon il aurait continué avec l'ancien)");
   else if (restarted === false) warn("le proxy tournait mais n'a pas pu redémarrer — faites-le à la main : cqr restart");
   if (res.targetApiUrl) ok("réseau d'entreprise détecté (ANTHROPIC_TARGET_API_URL = " + hostOnly(res.targetApiUrl) + ") — le proxy passera automatiquement par là");

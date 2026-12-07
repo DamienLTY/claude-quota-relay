@@ -11,7 +11,6 @@ Une case ne se coche que sur une preuve (chiffre, journal, contrôle qui échoue
 ## DR-011 — Requête retenue à travers la veille et le changement de réseau
 
 ## DR-012 — Le relais meurt sans trace (ECONNREFUSED, PC d'entreprise, 2026-10-01)
-- [ ] T-a9 Faire coller sur le PC d'entreprise le message d'enquête (8 points, lecture seule) et reporter ici la réponse de l'agent de là-bas
 
 ### DR-012 — Exécution (plan du 2026-10-01)
 - [ ] T-a10 Lire le rapport du message d'enquête du PC d'entreprise (8 points, lecture seule) pour trancher la cause ; traces encore lisibles après l'installation : `proxy.out.log` en ajout et journal Windows
