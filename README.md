@@ -198,6 +198,8 @@ cqr compact gratuit status                      # check the state (the key is ne
 
 Only automatic and manual (`/compact`) compactions go through this path; emergency compactions stay with Claude. `proxy.log` records each case on one line (`COMPACT-GRATUIT ok…` or `repli…`), never the content. Advanced settings (model, timeout) are in the `compaction.free` block of `tokens.json`.
 
+**If you use etabli:** the general file `~/.etabli/reglages.json` can drive this option from one place (`fonctions.compactage`, or the written profile). An explicit `gratuit` turns the free summary on even without `compaction.free.enabled`; an explicit `claude` or `desactive` leaves the summary to Claude (silent, `proxy.log` reason `reglage-etabli`). No file, an unreadable file or an unknown value: nothing changes. Only the general level is read (never a project file), and the extra usage credits (`overage`) are never driven by these settings (J5-053). Against the per-request header `x-cqr-resume`, the file wins over `gratuit`; `claude` in the header still sends the summary to Claude (J5-062).
+
 ## Early compaction while sub-agents run (optional, off by default)
 
 When your main conversation waits for background sub-agents and its context is close to Claude Code's automatic-compaction threshold, the reports would be read right before the compaction swallows them. With this option, `cqr` raises the usage it reports at the end of the turn, so Claude Code compacts **before** it reads the reports. Nothing is sent to a third party.
