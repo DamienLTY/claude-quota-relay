@@ -29,7 +29,7 @@
 const fs = require("fs");
 const p = require("path");
 const crypto = require("crypto");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 // Install dir (proxy tokens.json lives here). CQR_DIR override = test seam.
 const DIR = process.env.CQR_DIR || __dirname;
@@ -255,8 +255,26 @@ function rebuildMemory(cwd, memFile, memName, archName, sub) {
     + "\n\n" + NOTES_HEADING + "\n" + notesOf(old);
   if (txt === old) return;
   const tmp = memFile + ".tmp-" + process.pid;
+  const etaitCache = attribut(memFile, null);
   try { fs.writeFileSync(tmp, txt); fs.renameSync(tmp, memFile); }
-  catch (e) { try { fs.unlinkSync(tmp); } catch (x) {} fs.writeFileSync(memFile, txt); }
+  catch (e) { try { fs.unlinkSync(tmp); } catch (x) {} ecrireSansTroncature(memFile, txt); }
+  if (etaitCache) attribut(memFile, "+h");
+}
+// Fichier cache par Windows (T-a398, DR-1742 : pose par le hook de masquage de jalon) : `w` echoue (EPERM) et le renommage perd l'attribut.
+// Ecriture sans troncature a l'ouverture, puis ftruncate (modele : openrouter-relay/hooks/commun.js, fonction propre a cqr). Sans effet de masquage hors Windows.
+function ecrireSansTroncature(f, txt) {
+  const fd = fs.openSync(f, fs.constants.O_WRONLY | fs.constants.O_CREAT, 0o600);
+  try { fs.ftruncateSync(fd, 0); fs.writeSync(fd, txt); } finally { fs.closeSync(fd); }
+}
+// `+h` : remet l'attribut ; null : dit s'il est pose (lettres avant `X:\` dans la sortie d'attrib, qui rend toujours 0). Windows seulement, au mieux.
+function attribut(f, drapeau) {
+  if (process.platform !== "win32") return false;
+  try {
+    if (!fs.existsSync(f)) return false;
+    const r = spawnSync("attrib", drapeau ? [drapeau, p.resolve(f)] : [p.resolve(f)], { encoding: "latin1", windowsHide: true, timeout: 5000 });
+    const m = /^(.*?)[A-Za-z]:\\/.exec(String(r.stdout || "").replace(/^\s+/, " "));
+    return !drapeau && !!m && /H/.test(m[1]);
+  } catch (e) { return false; } // attrib absent ou en retard : pas de remasquage, le hook de jalon le fera au prochain Stop
 }
 
 // Empreinte du contenu deja injecte, par session. Fichier volontairement borne : il ne doit

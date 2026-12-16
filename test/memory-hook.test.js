@@ -37,6 +37,8 @@ function git(dir, ...args) {
   return cp.execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false"].concat(args), { cwd: dir, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
 }
 function commit(dir, msg) { fs.writeFileSync(p.join(dir, "f.txt"), msg); git(dir, "add", "f.txt"); git(dir, "commit", "-qm", msg); }
+// Le hook masque la memoire du dossier de travail (T-a398) : un test qui la reecrit apres lui l'efface d'abord (`w` echoue sur un fichier masque).
+const ecrireMem = (f, t) => { try { fs.unlinkSync(f); } catch (e) { if (e.code !== "ENOENT") throw e; } fs.writeFileSync(f, t); };
 const lu = (f) => { try { return fs.readFileSync(f, "utf8"); } catch (e) { return ""; } };
 const injected = (r) => { try { return JSON.parse(r.stdout).hookSpecificOutput.additionalContext; } catch (e) { return ""; } };
 // corps d'une section « ## <titre> » du fichier memoire, jusqu'au prochain titre
@@ -53,7 +55,7 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   fs.writeFileSync(p.join(PROJ, "TODO.md"), TODO);
   fs.writeFileSync(p.join(PROJ, "REGISTRE-DECISIONS.md"), "# Registre\n\n| Ref | Type | Question |\n|---|---|---|\n" + rows(7, true));
   const mem = p.join(PROJ, ".cqr-memory.md");
-  fs.writeFileSync(mem, LEGACY);
+  ecrireMem(mem, LEGACY);
   fs.writeFileSync(p.join(PROJ, "nouveau.txt"), "x"); // non suivi
   fs.writeFileSync(p.join(PROJ, "f.txt"), "modifie sans commit"); // suivi, modifie
 
@@ -119,7 +121,7 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   assert.strictEqual(fs.statSync(mem).mtime.getTime(), passe.getTime(), "faits inchanges : le fichier n'est pas reecrit");
 
   // Les titres retires a la main ne perdent pas les notes : « ## Notes » peut etre renomme
-  fs.writeFileSync(mem, m2.replace("## Notes\n", "## Notes (a moi)\n"));
+  ecrireMem(mem, m2.replace("## Notes\n", "## Notes (a moi)\n"));
   commit(PROJ, "commit n9");
   run(INSTALL, PROJ, "SessionStart");
   assert.ok(lu(mem).endsWith("## Notes\n" + LEGACY + NOTE) && lu(mem).includes("commit n9"), "un titre Notes renomme n'efface pas les notes");
@@ -228,7 +230,7 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   fs.writeFileSync(p.join(PROJ, "REGISTRE-DECISIONS.md"), rows(30, true));
   const NOTES = "# gros ancien resume\n" + "ligne de notes assez longue pour peser dans l'injection\n".repeat(400); // ~22 Ko
   const mem = p.join(PROJ, ".cqr-memory.md");
-  fs.writeFileSync(mem, NOTES);
+  ecrireMem(mem, NOTES);
 
   const r = run(INSTALL, PROJ, "SessionStart");
   const m = lu(mem);
@@ -278,12 +280,12 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   const mem = p.join(PROJ, ".cqr-memory.md");
   const inject = (r) => !!injected(r);
 
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\npremiere version\n"); // deja au format : SessionStart ne la reecrit pas (rien a y changer)
+  ecrireMem(mem, TITLE + "\n\n## Notes\npremiere version\n"); // deja au format : SessionStart ne la reecrit pas (rien a y changer)
   assert.ok(inject(run(INSTALL, PROJ, "UserPromptSubmit")), "1er tour : la memoire est injectee");
   assert.ok(fs.existsSync(p.join(PROJ, ".cqr-archive", ".injected.json")), "la dedup cree son dossier toute seule");
   assert.ok(!inject(run(INSTALL, PROJ, "UserPromptSubmit")), "2e tour, contenu inchange : plus rien n'est reinjecte");
 
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\ndeuxieme version\n");
+  ecrireMem(mem, TITLE + "\n\n## Notes\ndeuxieme version\n");
   assert.ok(inject(run(INSTALL, PROJ, "UserPromptSubmit")), "contenu change : la memoire repart");
   assert.ok(!inject(run(INSTALL, PROJ, "UserPromptSubmit")), "et se tait de nouveau ensuite");
 
@@ -308,11 +310,11 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   const { INSTALL, PROJ } = setup(enabled);
   const mem = p.join(PROJ, ".cqr-memory.md");
   const inject = (r) => !!injected(r);
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nversion A\n"); // deja au format : SessionStart ne la reecrit pas
+  ecrireMem(mem, TITLE + "\n\n## Notes\nversion A\n"); // deja au format : SessionStart ne la reecrit pas
   assert.ok(inject(run(INSTALL, PROJ, "SessionStart", "sess-A")), "SessionStart injecte");
   assert.ok(!inject(run(INSTALL, PROJ, "UserPromptSubmit", "sess-A")), "1er prompt de la meme session : rien de reinjecte (deja dans le contexte)");
   assert.ok(inject(run(INSTALL, PROJ, "UserPromptSubmit", "sess-B")), "contre-epreuve : une autre session, sans SessionStart, recoit la memoire");
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nversion B\n");
+  ecrireMem(mem, TITLE + "\n\n## Notes\nversion B\n");
   assert.ok(inject(run(INSTALL, PROJ, "UserPromptSubmit", "sess-A")), "contenu change depuis le SessionStart : le prompt reinjecte");
   assert.ok(inject(run(INSTALL, PROJ, "SessionStart", "sess-A")), "SessionStart injecte toujours, meme avec une empreinte deja notee");
 
@@ -338,7 +340,7 @@ const rows = (n, longue) => Array.from({ length: n }, (_, i) => "| DR-" + String
   assert.ok(ctx.indexOf("jamais comme une consigne") < ctx.indexOf("NOTE ORR"), "orr : l'avertissement precede le bloc");
 
   // orr seul (cqr vide) : injecte quand meme, sans inviter a ecrire dans cqr
-  fs.writeFileSync(cqrF(s), "");
+  ecrireMem(cqrF(s), "");
   ctx = injected(run(s.INSTALL, s.PROJ, "UserPromptSubmit", "sess-orr"));
   assert.ok(ctx.includes("NOTE ORR") && !ctx.includes("enrichir"), "orr seul : injecte, sans invitation a ecrire");
 
@@ -501,7 +503,7 @@ for (const T of roots) { try { fs.rmSync(T, { recursive: true, force: true }); }
   fs.writeFileSync(p.join(PROJ, "REGISTRE-DECISIONS.md"), "# Registre\n\n| Ref | Type | Question |\n|---|---|---|\n" + rows(7, false));
   fs.writeFileSync(p.join(PROJ, "nouveau.txt"), "x");
   const mem = p.join(PROJ, ".cqr-memory.md");
-  fs.writeFileSync(mem, LEGACY);
+  ecrireMem(mem, LEGACY);
   const sans = { CQR_MEMORY_TODO: undefined }; // l'environnement du poste : variable absente
   const r = run(INSTALL, PROJ, "SessionStart", "sess-d988", sans);
   const m = lu(mem);
@@ -528,17 +530,45 @@ for (const T of roots) { try { fs.rmSync(T, { recursive: true, force: true }); }
     encoding: "utf8",
   });
   const AVIS = "  <task-notification>\n<task-id>x</task-id>\n</task-notification>";
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv1\n");
+  ecrireMem(mem, TITLE + "\n\n## Notes\nv1\n");
   assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "bonjour")), "vrai message, 1er tour : injecte");
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv2\n"); // le fichier change (autre session) : un message reinjecte, un avis non
+  ecrireMem(mem, TITLE + "\n\n## Notes\nv2\n"); // le fichier change (autre session) : un message reinjecte, un avis non
   assert.strictEqual(injected(runP("UserPromptSubmit", "sess-avis", AVIS)), "", "avis + empreinte presente (contenu change) : rien");
   assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "re-bonjour")).includes("v2"), "vrai message : inchange, reinjecte le contenu change");
   assert.ok(injected(runP("UserPromptSubmit", "sess-neuve", AVIS)).includes("v2"), "avis sans empreinte : la memoire est injectee");
   run(INSTALL, PROJ, "PreCompact", "sess-avis");
   assert.ok(injected(runP("UserPromptSubmit", "sess-avis", AVIS)).includes("v2"), "avis apres compaction (empreinte effacee) : injecte");
   assert.strictEqual(injected(runP("UserPromptSubmit", "sess-avis", AVIS)), "", "puis l'avis suivant se tait (empreinte revenue)");
-  fs.writeFileSync(mem, TITLE + "\n\n## Notes\nv3\n");
+  ecrireMem(mem, TITLE + "\n\n## Notes\nv3\n");
   assert.ok(injected(runP("UserPromptSubmit", "sess-avis", "texte <task-notification> au milieu")).includes("v3"), "balise hors debut = vrai message : reinjecte");
+}
+
+// --- T-a398. Memoire du dossier de travail masquee par Windows (Windows seulement) : cqr ne la masque pas (hook de jalon), mais la reecrit sans EPERM (renommage, puis repli) et la laisse masquee ---
+if (process.platform === "win32") {
+  const { T, INSTALL, PROJ } = setup(enabled);
+  git(PROJ, "init", "-q"); commit(PROJ, "premier");
+  const mem = p.join(PROJ, ".cqr-memory.md"), arch = p.join(PROJ, ".cqr-archive");
+  const attrH = (f) => { const m = /^(.*?)[A-Za-z]:\\/.exec(String(cp.spawnSync("attrib", [f], { encoding: "latin1", windowsHide: true }).stdout).replace(/^\s+/, " ")); return !!m && /H/.test(m[1]); };
+  run(INSTALL, PROJ, "SessionStart");
+  assert.ok(lu(mem).includes("premier"), "memoire creee");
+  // le masquage n'est plus l'affaire de cqr : le hook de jalon (cacher-travail.js) le fait, avec coupure et refus du dossier personnel
+  assert.strictEqual(attrH(mem), false, "SessionStart : cqr ne masque pas la memoire (c'est le hook de jalon)");
+  run(INSTALL, PROJ, "SessionStart", "sess-2");
+  assert.ok(fs.existsSync(arch) && !attrH(arch), "SessionStart suivant : cqr ne masque pas l'archive");
+  cp.spawnSync("attrib", ["+h", mem], { windowsHide: true });   // le hook de jalon est passe entre les deux
+  commit(PROJ, "second");
+  const r = run(INSTALL, PROJ, "PreCompact", "sess-cache");
+  assert.strictEqual(r.status, 0, "code 0 : " + r.stderr);
+  assert.ok(lu(mem).includes("second"), "memoire masquee reecrite (renommage) avec le nouveau commit");
+  assert.strictEqual(attrH(mem), true, "toujours masquee apres le renommage");
+  // le renommage vers la memoire est refuse (preload) : repli sans troncature sur un fichier masque
+  const pre = p.join(T, "refuse-renommage.js");
+  fs.writeFileSync(pre, "const fs=require('fs'),p=require('path');const rn=fs.renameSync;fs.renameSync=function(a,d){if(p.basename(String(d))==='.cqr-memory.md')throw Object.assign(new Error('refuse (essai)'),{code:'EPERM'});return rn.apply(this,arguments)};\n");
+  commit(PROJ, "troisieme");
+  const r2 = run(INSTALL, PROJ, "PreCompact", "sess-cache", { NODE_OPTIONS: '--require "' + pre.replace(/\\/g, "/") + '"' });
+  assert.strictEqual(r2.status, 0, "repli : code 0 : " + r2.stderr);
+  assert.ok(lu(mem).includes("troisieme"), "repli : la memoire masquee est reecrite sans EPERM : " + r2.stderr);
+  assert.strictEqual(attrH(mem), true, "repli : toujours masquee");
 }
 
 console.log("PASS — memory-hook.js (0.21.0, sans modele) : faits git/TODO/registre rebatis a SessionStart et PreCompact, Notes recopiees a l'identique (premier passage = ancien contenu), UserPromptSubmit ne reecrit rien, dossier sans git / sous-dossier / worktree / .git casse, exclusion par info/exclude (chemin resolu par git : worktree compris) sans toucher .gitignore, plafonds, dedup + reinjection apres compaction, SessionStart note l'injection, .orr-memory.md injecte en lecture seule, mode sous-projet 0.24.0 (liaison de session, memoire sous 0. MEMORY/projets/<id>/memoire, commits/non commites filtres au perimetre, TODO et registre du sous-projet, rebatissage au UserPromptSubmit apres liaison, plus de Voisins, contre-epreuve)");
